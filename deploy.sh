@@ -48,10 +48,33 @@ check_deps() {
     exit 1
   fi
 
-  # Auto-cleanup standard .env file if it exists to prevent docker compose from reading it directly
+  # Preserve .env and show Compose-related settings without exposing secrets.
   if [ -f ".env" ]; then
-    echo -e "${YELLOW}[INFO] Cleaning up standard .env file to prevent direct docker compose overrides...${NC}"
-    rm -f ".env"
+    echo -e "${YELLOW}[WARN] Found .env; it will be kept and Docker Compose will continue to read it.${NC}"
+    echo -e "${BOLD}Compose-related settings in .env:${NC}"
+    while IFS= read -r line || [ -n "$line" ]; do
+      line="${line#"${line%%[![:space:]]*}"}"
+      [[ -z "$line" || "$line" == \#* || "$line" != *=* ]] && continue
+      if [[ "$line" == "export "* ]]; then
+        line="${line#export }"
+      fi
+      key="${line%%=*}"
+      key="$(printf '%s' "$key" | sed -e 's/[[:space:]]*$//')"
+      value="${line#*=}"
+      case "$key" in
+        VNC_PORT|NOVNC_PORT|SSH_PORT|OPENCODE_PORT|TZ|VNC_RESOLUTION|OPENCODE_WEBUI_TITLE|AGENT_BROWSER_VERSION|AGENT_BROWSER_BIN)
+          printf '  %s=%s\n' "$key" "$value"
+          ;;
+        VNC_PW|OPENCODE_SERVER_USERNAME|OPENCODE_SERVER_PASSWORD)
+          if [ -n "$value" ]; then
+            printf '  %s=<set; value hidden>\n' "$key"
+          else
+            printf '  %s=<empty>\n' "$key"
+          fi
+          ;;
+      esac
+    done < ".env"
+    echo -e "${YELLOW}[INFO] Remove .env manually if it is not intended; keep it to continue using its settings.${NC}"
   fi
 }
 

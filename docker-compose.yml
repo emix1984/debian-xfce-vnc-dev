@@ -1,6 +1,7 @@
 services:
   debian-xfce-vnc:
-    image: consol/debian-xfce-vnc:v2.0.3
+    image: accetto/debian-vnc-xfce-nvm-g3:chromium
+    platform: linux/amd64
     container_name: debian-xfce-vnc
     user: "0"
     entrypoint:
@@ -8,7 +9,7 @@ services:
       - -c
       - |
         mkdir -p /dockerstartup/custom
-        /dockerstartup/custom/container-init.sh && exec /dockerstartup/vnc_startup.sh "$$@"
+        /dockerstartup/custom/container-init.sh && exec /dockerstartup/startup.sh "$$@"
       - --
     ports:
       - "${VNC_PORT:-5901}:5901"
